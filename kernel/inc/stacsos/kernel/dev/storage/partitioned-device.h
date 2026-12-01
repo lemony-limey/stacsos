@@ -33,6 +33,7 @@ private:
 	block_device &parent_;
 };
 
+// Partition is a subclass of block device.
 class partition : public block_device
 {
 public:
@@ -54,7 +55,7 @@ public:
 
 protected:
 	// Virtual = dynamic dispatch.
-	// This function is overriding a version from a superclass.
+	// This function is overriding a version from the superclass, block_device.
 	virtual void submit_real_io_request(block_io_request & request) override
 	{
 		block_io_request underlying_request;

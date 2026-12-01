@@ -11,24 +11,30 @@
 
 using namespace stacsos::kernel::fs;
 
-fs_node *fs_node::lookup(const char *path)
+fs_node* fs_node::lookup(const char* path)
 {
 	// dprintf("fs: lookup: %s\n", path);
 
 	// Paths from nodes MUST be relative.
+	// i.e., you cannot request the root directory from within another node.
 	if (path[0] == '/') {
 		return nullptr;
 	}
 
+	// Check if the user has requested the node for the root directory.
 	if (path[0] == '\0') {
 		return mounted_fs_ ? &mounted_fs_->root() : this;
 	}
 
-	// If there is a mount on this node...
-	if (mounted_fs_) {
+	// If there is a mount on this node, meaning it's a directory, then look through the directory.
+	if (mounted_fs_)
+	{
 		// dprintf("fs: traversing mount\n");
 		return mounted_fs_->root().lookup(path);
-	} else {
+	} 
+	// Otherwise, this is a leaf node. Check the name to see if this is the target node.
+	else 
+	{
 		// dprintf("fs: resolving child\n");
 		char child_name[512];
 

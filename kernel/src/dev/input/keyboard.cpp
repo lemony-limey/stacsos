@@ -36,6 +36,7 @@ void keyboard::keyboard_irq_handler(u8 irq, void* ctx, void* arg)
 {
 	keyboard* device = (keyboard*)arg;
 
+	// read8() -> u8 (i.e., read 8 bits = read 1 byte)
 	u8 key_event_data = ioports::keyboard_controller::read8();
 
 	device->handle_key_event(key_event_data);
@@ -45,21 +46,28 @@ void keyboard::keyboard_irq_handler(u8 irq, void* ctx, void* arg)
 
 void keyboard::handle_key_event(u8 key_event_data)
 {
-	if (listener_) {
+	if (listener_)
+	{
 		u8 scancode = key_event_data & ~0x80;
 
-		switch (kes_) {
-		case key_event_state::normal: {
-			if (scancode == 0xe0) {
+		switch (kes_)
+		{
+		case key_event_state::normal:
+		{
+			if (scancode == 0xe0)
+			{
 				kes_ = key_event_state::e0;
 				return;
 			}
 
 			keys key = scancode_to_key(scancode);
 
-			if (key_event_data & 0x80) {
+			if (key_event_data & 0x80)
+			{
 				listener_->on_key_up(key);
-			} else {
+			}
+			else
+			{
 				listener_->on_key_down(key);
 			}
 		} break;

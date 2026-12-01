@@ -21,7 +21,7 @@ template <bool AUTO_RESET> void event<AUTO_RESET>::wait()
 		return;
 	}
 
-	thread *ct = &thread::current();
+	thread* ct = &thread::current();
 
 	wait_list_.append(ct);
 	ct->suspend();

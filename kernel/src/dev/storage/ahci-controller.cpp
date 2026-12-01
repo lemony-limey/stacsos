@@ -22,12 +22,14 @@ using namespace stacsos::kernel::arch::x86;
 
 void ahci_controller::ahci_irq_handler(u8 irq, void *ctx, void *arg) { ((ahci_controller *)arg)->handle_interrupt(); }
 
+// This is where AHCI block devices are found.
 void ahci_controller::probe()
 {
 	dprintf("ahci: probing...\n");
 
 	abar_ = (hba_mem *)phys_to_virt(pcidev_.config().bar5());
-	if (!abar_) {
+	if (!abar_)
+	{
 		dprintf("ahci: unable to resolve abar\n");
 		return;
 	}
@@ -43,9 +45,12 @@ void ahci_controller::probe()
 	list<volatile hba_port *> usable_ports;
 
 	u32 available_ports = abar_->generic_host_cntrol.ports_implemented;
-	for (int port_index = 0; port_index < 32; port_index++) {
-		if (available_ports & (1 << port_index)) {
-			if (detect_port(&abar_->ports[port_index]) == ahci_port_type::sata) {
+	for (int port_index = 0; port_index < 32; port_index++)
+	{
+		if (available_ports & (1 << port_index))
+		{
+			if (detect_port(&abar_->ports[port_index]) == ahci_port_type::sata)
+			{
 				usable_ports.append(&abar_->ports[port_index]);
 			}
 		}
@@ -61,21 +66,24 @@ void ahci_controller::probe()
 	u64 fis = memory_manager::get().pgalloc().allocate_pages(0, page_allocation_flags::zero).to_page().base_address();
 
 	int port_index = 0;
-	for (volatile hba_port *port : usable_ports) {
+	for (volatile hba_port* port : usable_ports)
+	{
 		u64 clb_offset = clb + (0x400 * port_index);
 		u64 ctbl_offset = ctbl + (0x100 * 32 * port_index);
 		u64 fis_offset = fis + (0x100 * port_index);
 
 		// Initialise command headers in the CLB for this port.
-		for (int cmd_idx = 0; cmd_idx < 32; cmd_idx++) {
+		for (int cmd_idx = 0; cmd_idx < 32; cmd_idx++)
+		{
 			u64 ctbl_cmd_offset = ctbl_offset + (0x100 * cmd_idx);
 
-			volatile hba_cmd_header *hdr = &((hba_cmd_header *)phys_to_virt(clb_offset))[cmd_idx];
+			volatile hba_cmd_header* hdr = &((hba_cmd_header *)phys_to_virt(clb_offset))[cmd_idx];
 			hdr->prdtl = 8;
 			hdr->ctba = (u32)ctbl_cmd_offset;
 			hdr->ctbau = (u32)(ctbl_cmd_offset >> 32);
 		}
 
+		// devices_ is an array of ahci_storage_device
 		devices_[port_index] = activate_port(port, clb_offset, fis_offset);
 		device_manager::get().register_device(*devices_[port_index]);
 
@@ -83,7 +91,7 @@ void ahci_controller::probe()
 	}
 }
 
-ahci_port_type ahci_controller::detect_port(volatile hba_port *port)
+ahci_port_type ahci_controller::detect_port(volatile hba_port* port)
 {
 	u32 ssts = port->sata_status;
 	u8 det = ssts & 0xf;

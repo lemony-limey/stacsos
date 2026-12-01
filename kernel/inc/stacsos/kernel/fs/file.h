@@ -44,6 +44,7 @@ public:
 	virtual size_t write(const void* buffer, size_t length)
 	{
 		u64 write_length = length;
+		// Truncate writes that would go past the end of the file.
 		if ((cur_offset_ + write_length) > size_)
 		{
 			write_length = size_ - cur_offset_;
@@ -57,6 +58,6 @@ public:
 
 private:
 	u64 size_;
-	u64 cur_offset_;  // Is this the current offset of a pointer within it, or the starting address of the file?
+	u64 cur_offset_;  // Current offset within the file, indicating space used.
 };
 } // namespace stacsos::kernel::fs

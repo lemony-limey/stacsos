@@ -18,6 +18,10 @@ enum class fs_node_kind { file, directory };
 class filesystem;
 class file;
 
+// fs_node is an abstract class that the other types of filesystem node inherit from.
+// It provides methods (which a trait would do in Rust) and attributes required by each
+// subclass.
+// Is this the file control block?
 class fs_node
 {
 public:

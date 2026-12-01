@@ -102,13 +102,14 @@ static void continue_main()
 	device_manager::get().probe_buses();
 	init_console();
 
-	// Mount the root filesystem
+	// Mount the root filesystem. VFS (which is the filesystem the user sees) is a static singleton.
 	auto* root = vfs::get().lookup("/");
 	if (!root)
 	{
 		panic("unable to acquire fs root");
 	}
 
+	// Partition 0 is considered to be a block device?
 	auto & dev = device_manager::get().get_device_by_name<partition>("part0");
 	auto* fs = filesystem::create_from_bdev(dev, fs_type_hint::fat);  // create from block device
 	if (!fs)
@@ -116,23 +117,27 @@ static void continue_main()
 		panic("unable to create filesystem");
 	}
 
+	// Root can mount any subclass of filesystem.
 	root->mount(*fs);
 
+	// Create device filesystem at /dev by first creating the /dev directory, then mounting a new devfs.
 	auto* devfs_dir = vfs::get().lookup("/")->mkdir("dev");
 	if (!devfs_dir)
 	{
 		panic("unable to create directory for devfs");
 	}
 
+	// Mount the device filesystem at /dev
 	devfs_dir->mount(*new devfs());
 
-	// Launch the init process
+	// Create the init process, which shows the terminal and the welcome screen.
 	auto init_proc = process_manager::get().create_process("/usr/init", "");
 	if (!init_proc) 
 	{
 		panic("unable to create init process");
 	}
 
+	// Start the init process, which is the first process run in userspace.
 	main_logger.log(log_level::info, "starting init process");
 	init_proc->start();
 }
@@ -165,7 +170,7 @@ __noreturn void main(const char* cmdline)
 	// Initialise the process manager, so we can start running threads.
 	stacsos::kernel::sched::process_manager::get().init();
 
-	// Create the (one and only?) kernel process, and start it.
+	// Create the (one and only, temporary) kernel process, with continue_main() being the entry point, and start it.
 	auto kp = stacsos::kernel::sched::process_manager::get().create_kernel_process(continue_main);
 	// Marks process as started, all of its' threads as runnable, and triggers the state change hook.
 	kp->start();

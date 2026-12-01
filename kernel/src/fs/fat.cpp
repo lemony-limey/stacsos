@@ -66,19 +66,23 @@ struct fat32_ebr
 void fat_filesystem::init()
 {
 	auto mbuffer = shared_ptr((u8 *)new u8[512]);
+	// Get() returns a shared_ptr to a u8.
 	auto buffer = mbuffer.get();
 
 	dprintf("fat: init\n");
 
 	bdev_.read_blocks_sync(buffer, 0, 1);
 
+	// The magic number should be 0x55aa.
 	dprintf("fat: magic: %02x %02x\n", buffer[510], buffer[511]);
-	if (buffer[510] != 0x55 || buffer[511] != 0xaa) {
+	if (buffer[510] != 0x55 || buffer[511] != 0xaa)
+	{
 		panic("fat: not a FAT volume");
 		return;
 	}
 
-	const bios_parameter_block *bpb = (const bios_parameter_block *)&buffer[0];
+	// Interpret the BIOS parameter block.
+	const bios_parameter_block* bpb = (const bios_parameter_block *)&buffer[0];
 
 	// FAT metric computation
 	total_sectors = bpb->total_sectors == 0 ? bpb->nr_large_sectors : bpb->total_sectors;
@@ -100,17 +104,23 @@ void fat_filesystem::init()
 	dprintf("fat: total-clusters=%lu\n", total_clusters);
 
 	// FAT type identification
-	if (total_clusters < 4085) {
+	if (total_clusters < 4085)
+	{
 		panic("FAT12 not supported");
-	} else if (total_clusters < 65525) {
+	}
+	else if (total_clusters < 65525)
+	{
 		dprintf("fat: fat16\n");
-	} else {
+	}
+	else
+	{
 		panic("FAT32 not supported");
 	}
 
 	const fat12_ebr* ebr = (const fat12_ebr*)&buffer[0x24];
 
-	if (ebr->signature != 0x29) {
+	if (ebr->signature != 0x29)
+	{
 		panic("fat: invalid FAT signature");
 	}
 
@@ -169,9 +179,7 @@ fs_node* fat_node::resolve_child(const string & name)
 void fat_node::load()
 {
 	// Do nothing if the node has already been loaded
-	if (loaded_) {
-		return;
-	}
+	if (loaded_) { return; }
 
 	fat_filesystem & fatfs = ((fat_filesystem &)fs());
 
@@ -280,8 +288,10 @@ void fat_file::read_cluster_list(u64 first_cluster, u64 file_size)
 	clusters_ = new u64[nr_clusters_];
 
 	u64 this_cluster = first_cluster;
-	for (int i = 0; i < nr_clusters_; i++) {
-		if (this_cluster >= 0xFFF8) {
+	for (int i = 0; i < nr_clusters_; i++)
+	{
+		if (this_cluster >= 0xFFF8) 
+		{
 			dprintf("fat: warning: not enough clusters for reported file size\n");
 			nr_clusters_ = i - 1;
 			break;
@@ -315,12 +325,11 @@ size_t fat_file::pread(void* buffer, size_t offset, size_t length)
 		remaining_length -= read_length;
 
 		// Break early if we're done, so we don't unnecessarily traverse the FAT
-		if (remaining_length == 0) {
-			break;
-		}
+		if (remaining_length == 0) { break; }
 
 		// Locate the next cluter in this chain
-		if (target_cluster_index >= nr_clusters_) {
+		if (target_cluster_index >= nr_clusters_)
+		{
 			// No further clusters -- we're past the end of the file data.
 			break;
 		}

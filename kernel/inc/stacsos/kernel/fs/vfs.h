@@ -19,6 +19,7 @@ class vfs
 private:
 	vfs() {}
 
+	// The root directory is the point from which all other filesystems are mounted.
 	root_filesystem rootfs_;
 
 public:

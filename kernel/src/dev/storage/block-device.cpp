@@ -35,5 +35,6 @@ void block_device::submit_sync_request(block_io_request_direction direction, voi
 
 	submit_io_request(io_req);
 
+	// submit_io_request signals this completion, so why do we need to wait?
 	io_req.completion.wait();
 }

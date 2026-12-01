@@ -20,6 +20,7 @@ namespace stacsos::kernel::fs
 
 enum class fs_type_hint { best_guess, tarfs, fat };
 
+// Filesystem is an abstract class that the other filesystem types inherit from.
 class filesystem
 {
 public:
@@ -30,6 +31,7 @@ public:
 	static filesystem* create_from_bdev(dev::storage::block_device & bdev, fs_type_hint hint);
 };
 
+// Note that physical filesystem has a handle to block devices.
 class physical_filesystem : public filesystem
 {
 public:
@@ -43,8 +45,8 @@ protected:
 	dev::storage::block_device & bdev_;
 };
 
-// comes fromt he first filesystem, which is empty
-// others are mounted on top of this one
+// comes from the first filesystem, which is empty initially
+// others are mounted to this one
 class rootfs_node : public fs_node
 {
 public:

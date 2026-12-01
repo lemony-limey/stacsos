@@ -53,13 +53,16 @@ void pci_device::configure()
 			break;
 
 		case 0x1af4:  // VirtIO
-			/*switch (config().device_id()) {
-			case 0x1000: {
+			/* UNIMPLEMENTED
+			switch (config().device_id()) {
+			// Network Device Transitional ID
+			case 0x1000: {  
 				auto *tpt = new virtio_pci_transport(*this);
 				auto *dev = new virtio_network_device(manager(), parent_bus(), *tpt);
 				dev->activate();
 				break;
 			}
+			// Block Device Transitional ID
 			case 0x1001: {
 				auto *tpt = new virtio_pci_transport(*this);
 				auto *dev = new virtio_block_device(manager(), parent_bus(), *tpt);
@@ -69,7 +72,8 @@ void pci_device::configure()
 			default:
 				dprintf("pci: unknown device\n");
 				break;
-			}*/
+			}
+			*/
 
 			break;
 

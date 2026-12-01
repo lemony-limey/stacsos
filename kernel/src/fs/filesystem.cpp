@@ -13,11 +13,14 @@
 using namespace stacsos::kernel::fs;
 using namespace stacsos::kernel::dev::storage;
 
-filesystem *filesystem::create_from_bdev(block_device &bdev, fs_type_hint hint)
+filesystem* filesystem::create_from_bdev(block_device & bdev, fs_type_hint hint)
 {
-	if (hint == fs_type_hint::tarfs) {
+	if (hint == fs_type_hint::tarfs)
+	{
 		return new tar_filesystem(bdev);
-	} else if (hint == fs_type_hint::fat) {
+	}
+	else if (hint == fs_type_hint::fat)
+	{
 		return new fat_filesystem(bdev);
 	}
 

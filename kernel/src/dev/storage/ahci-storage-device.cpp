@@ -135,6 +135,7 @@ int ahci_storage_device::submit_command(u8 command, u64 lba, u64 count, void *bu
 	return slot_index;
 }
 
+// AHCI device scans its own MBR for partitions.
 void ahci_storage_device::detect_partitions()
 {
 	mbr m(*this);

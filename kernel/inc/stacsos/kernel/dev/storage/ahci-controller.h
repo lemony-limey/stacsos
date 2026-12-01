@@ -17,6 +17,9 @@ namespace stacsos::kernel::dev::storage
 enum class ahci_port_type { none, sata, other };
 
 class ahci_storage_device;
+
+// AHCI controller is potentially how we speak to SATA devices.
+// When this bus is probed, block devices will be discovered.
 class ahci_controller : public bus
 {
 public:
@@ -31,6 +34,8 @@ public:
 	virtual void probe() override;
 
 private:
+	// Static in C++ would essentially be equiivalent to removing the self parameter in Rust.
+	// So you'd have an associated function instead of a method.
 	static void ahci_irq_handler(u8 irq, void* ctx, void* arg);
 	ahci_port_type detect_port(volatile hba_port* port);
 	ahci_storage_device* activate_port(volatile hba_port* port, u64 clb, u64 fis);
@@ -38,6 +43,7 @@ private:
 
 	pci::pci_device & pcidev_;
 	volatile hba_mem* abar_;
+	// Can each controller only support 32 devices?
 	ahci_storage_device* devices_[32];
 };
 } // namespace stacsos::kernel::dev::storage

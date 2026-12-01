@@ -48,6 +48,13 @@ static syscall_result operation_result_to_syscall_result(operation_result &&o)
 	return syscall_result { rc, o.data };
 }
 
+/// @brief Called from syscall_entry within syscall.S.
+/// @param index 
+/// @param arg0 
+/// @param arg1 
+/// @param arg2 
+/// @param arg3 
+/// @return 
 extern "C" syscall_result handle_syscall(syscall_numbers index, u64 arg0, u64 arg1, u64 arg2, u64 arg3)
 {
 	auto &current_thread = thread::current();

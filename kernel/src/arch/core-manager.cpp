@@ -41,7 +41,7 @@ void core_manager::go()
 		//cores_[i]->status_ = cores_[i]->remote_run() ? core_status::online : core_status::error;
 	}
 
-	// Start this core running
+	// Start this core running.
 	core::this_core().run();
 }
 
