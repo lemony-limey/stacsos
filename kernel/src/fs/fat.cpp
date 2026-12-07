@@ -13,7 +13,8 @@
 using namespace stacsos;
 using namespace stacsos::kernel::fs;
 
-struct bios_parameter_block {
+struct bios_parameter_block
+{
 	u8 code[3];
 	u8 oam_id[8];
 	u16 bytes_per_sector;
@@ -103,7 +104,7 @@ void fat_filesystem::init()
 	dprintf("fat: sectors-per-cluster=%lu\n", sectors_per_cluster);
 	dprintf("fat: total-clusters=%lu\n", total_clusters);
 
-	// FAT type identification
+	// FAT type identification. Only FAT16 is supported.
 	if (total_clusters < 4085)
 	{
 		panic("FAT12 not supported");
@@ -181,6 +182,7 @@ void fat_node::load()
 	// Do nothing if the node has already been loaded
 	if (loaded_) { return; }
 
+	// Interpret the fs_ attribute from superclass fs_node as a fat_filesystem.
 	fat_filesystem & fatfs = ((fat_filesystem &)fs());
 
 	u64 this_cluster = cluster_;

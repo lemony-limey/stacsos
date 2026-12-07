@@ -154,6 +154,7 @@ template <int MAX_NR_IDT_ENTRIES> void interrupt_descriptor_table<MAX_NR_IDT_ENT
 {
 	for (int i = 0; i < 256; i++)
 	{
+		// Is 0x8 the kernel code segment descriptor?
 		register_interrupt_gate(i, (uintptr_t)unhandled_exception_handler, 0x8, descriptor_privilege_level::ring0);
 	}
 }

@@ -51,6 +51,7 @@ private:
 	arch::core* owning_core_;
 
 protected:
+	// Why 16 byte aligned? Is this because it's the same as a stack frame.
 	__aligned(16) tcb tcb_;
 };
 } // namespace stacsos::kernel::sched

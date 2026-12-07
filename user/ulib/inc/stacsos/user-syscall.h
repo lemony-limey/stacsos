@@ -17,6 +17,7 @@ struct rw_result  // RW = read/write
 	u64 length;
 };
 
+// Used only for open().
 struct fa_result  // FA = file access?
 {
 	syscall_result_code code;

@@ -12,10 +12,10 @@
 syscall_entry:
     // Activate KERNEL STACK
     swapgs  // Switch from user TCB to kernel TCB.
-    mov %rsp, %gs:0x20  // Copy tcb.user_save_stack address to the stack pointer register.
-    mov %gs:0x18, %rsp  // Copy stack pointer address (which contains tcb.user_save_stack) into the tcb.kernel_stack address field, since we're in kernel mode.
+    mov %rsp, %gs:0x20  // Copy stack pointer register to tcb.user_save_stack.
+    mov %gs:0x18, %rsp  // Copy tcb.kernel_stack into the stack pointer, since we're in kernel mode (i.e., we're switching to the kernel stack).
 
-    // Save user context - don't need to save RAX and RDX, as they are return values.
+    // Save user context - don't need to save RAX and RDX, as they are return values. (syscall result code & data)
 	push %rcx
 	push %rbx
 	push %rbp
@@ -32,7 +32,7 @@ syscall_entry:
 
 	xor %rbp, %rbp  // Sets rbp to 0.
 
-	// Now, we can't use RCX and R11 for arguments, because RCX is the return address, and R11 are saved flags.
+	// Now, we can't use RCX and R11 for arguments, because RCX is the return address, and R11 are saved flags (RFLAGS).
 	// But, we've pushed them to the stack, so we can twiddle some values.
 
 	// Syscall Arg 4 is in r8 -> ABI Arg 5 in r8
@@ -41,7 +41,8 @@ syscall_entry:
 	mov %rdi, %rsi		// Syscall Arg 1 -> ABI Arg 2
 	mov %rax, %rdi		// Syscall Num -> ABI Arg 1
 
-	// RDI, RSI, RDX, RCX, R8, R9 should now be live with syscall arguments (as appropriate)
+	// RDI, RSI, RDX, RCX, R8, R9 should now be live with syscall arguments (as appropriate).
+	// This symbol is defined in syscall.cpp.
     call handle_syscall
 
     // Restore user context (remember to skip RAX and RDX)

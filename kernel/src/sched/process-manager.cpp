@@ -40,7 +40,7 @@ shared_ptr<process> process_manager::create_kernel_process(continuation_fn cfn)
 	return kernel_process_ptr;
 }
 
-// Takes a path to a binary.
+// Takes a path to a binary (an ELF binary specifically?).
 shared_ptr<process> process_manager::create_process(const char* path_to_executable, const char* args)
 {
 	auto* binary = stacsos::kernel::fs::vfs::get().lookup(path_to_executable);
