@@ -15,12 +15,14 @@ using namespace stacsos::kernel::mem;
 
 address_space* address_space::create_linked(u64 alloc_rgn_start)
 {
+	// Linked page tables?
 	auto linked_pt = pt_->create_linked_copy(pta_);
 	return new address_space(pta_, linked_pt, alloc_rgn_start);
 }
 
 address_space_region* address_space::alloc_region(u64 size, region_flags flags, bool allocate)
 {
+	// Aligns size to ...
 	u64 aligned_size = PAGE_ALIGN_UP(size);
 	u64 base = next_alloc_rgn_;
 	next_alloc_rgn_ += aligned_size;

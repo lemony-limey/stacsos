@@ -30,7 +30,7 @@ public:
 	process(exec_privilege priv)
 		: priv_(priv)
 		, state_(process_state::created)
-		, vma_(mem::memory_manager::get().root_address_space().create_linked(0x7fff'2000'0000))
+		, vma_(mem::memory_manager::get().root_address_space().create_linked(0x7fff'2000'0000))  // A subset of the root address space?
 		, next_user_stack_(0x7fff'1000'0000)
 	{
 	}

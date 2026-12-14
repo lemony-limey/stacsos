@@ -64,6 +64,7 @@ struct fat32_ebr
 	u16 partition_signature;
 } __packed;
 
+// No reason not to support fat32 I suppose.
 void fat_filesystem::init()
 {
 	auto mbuffer = shared_ptr((u8 *)new u8[512]);
@@ -284,7 +285,7 @@ void fat_file::read_cluster_list(u64 first_cluster, u64 file_size)
 {
 	// 512 is the size of a sector in bytes?
 	u64 cluster_size = (512 * fs_.sectors_per_cluster);
-	// Why -1 to cluster size? Integer division as well.
+	// Why -1 to cluster size to get end position inclusive of the end of the file, otherwise number of clusters would be 1 greater. Integer division as well.
 	nr_clusters_ = (file_size + (cluster_size - 1)) / cluster_size;
 
 	clusters_ = new u64[nr_clusters_];

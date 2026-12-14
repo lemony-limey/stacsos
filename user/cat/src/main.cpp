@@ -38,7 +38,7 @@ int main(const char* cmdline)
 		cmdline++;
 	};
 
-	object *file = object::open(cmdline);
+	object* file = object::open(cmdline);
 	if (!file) {
 		console::get().writef("error: unable to open file '%s' for reading\n", cmdline);
 		return 1;

@@ -79,6 +79,7 @@ public:
 	{
 		sched::process_state initial = proc_->state();
 
+		// Spinlocking
 		while (proc_->state() == initial)
 		{
 			proc_->state_changed_event().wait();

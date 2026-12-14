@@ -3,6 +3,7 @@
 
 using namespace stacsos::kernel::mem;
 
+// Allocates a single page (order 0 = 2^0 page(s) = 1 page)
 page & page_table_allocator::allocate() { return memory_manager::get().pgalloc().allocate_pages(0, page_allocation_flags::zero).to_page(); }
 
 void page_table_allocator::free(page & pg) { memory_manager::get().pgalloc().free_pages(pg.pfn(), 0); }

@@ -42,7 +42,9 @@ device_class qemu_stdvga::qemu_stdvga_device_class(graphics::graphics_device_cla
 
 void qemu_stdvga::configure()
 {
+	// Framebuffer memory
 	fb_ = phys_to_virt((uintptr_t)pd_.config().bar0() & ~0xfu);
+	// MMIO Base address
 	mmio_ = phys_to_virt((uintptr_t)pd_.config().bar2() & ~0xfu);
 
 	u16 id = dispi_read(VBE_DISPI_INDEX_ID);

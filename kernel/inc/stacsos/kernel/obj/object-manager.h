@@ -28,6 +28,7 @@ private:
 	{}
 
 public:
+	// Gets a handle to something within a process.
 	shared_ptr<object> get_object(sched::process & owner, u64 id)
 	{
 		map<u64, shared_ptr<object>>* process_object_map;
@@ -64,13 +65,18 @@ public:
 	}
 
 private:
+	// Effectively static since the object manager is a singleton.
 	atomic_u64 next_id_;
+	// Maps from process pointers
 	map<sched::process*, map<u64, shared_ptr<object>>*> objects_;
 
+	// Each object handle is given a UUID. 
 	u64 allocate_id(sched::process & owner) { return next_id_++; }
 
+	// Add an object to the objects map. These are handles.
 	shared_ptr<object> register_object(sched::process & owner, object* o)
 	{
+		// If this is the first file, process or thread, create a new map to store that type of handle.
 		map<u64, shared_ptr<object>>* process_object_map;
 		if (!objects_.try_get_value(&owner, process_object_map))
 		{
@@ -78,8 +84,10 @@ private:
 			objects_.add(&owner, process_object_map);
 		}
 
+		// Wrap the object in an Rc
 		auto object_ptr = shared_ptr(o);
 
+		// (ObjectID, ObjectPtr)
 		process_object_map->add(o->id(), object_ptr);
 		return object_ptr;
 	}

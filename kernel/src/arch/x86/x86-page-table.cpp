@@ -24,25 +24,26 @@ static u64 l3_pg_off(u64 address) { return address & 0x3fffffff; } // 1G
 
 x86_page_table* x86_page_table::create_empty(page_table_allocator & pta)
 {
-	page &pml4 = pta.allocate();
-	return (x86_page_table *)pml4.base_address_ptr();
+	page & pml4 = pta.allocate();
+	return (x86_page_table*)pml4.base_address_ptr();
 }
 
 x86_page_table* x86_page_table::create_linked_copy(page_table_allocator & pta)
 {
-	page &pml4 = pta.allocate();
+	page & pml4 = pta.allocate();
 
-	const u64 *source_pml4_entries = (u64 *)&pml4_;
-	u64 *new_pml4_entries = (u64 *)pml4.base_address_ptr();
+	const u64* source_pml4_entries = (u64*)&pml4_;
+	u64* new_pml4_entries = (u64*)pml4.base_address_ptr();
 
-	for (int pml4_index = 0; pml4_index < 0x200; pml4_index++) {
+	for (int pml4_index = 0; pml4_index < 0x200; pml4_index++)
+	{
 		new_pml4_entries[pml4_index] = source_pml4_entries[pml4_index];
 	}
 
-	return (x86_page_table *)new_pml4_entries;
+	return (x86_page_table*)new_pml4_entries;
 }
 
-void x86_page_table::map(page_table_allocator &pta, u64 virtual_address, u64 physical_address, mapping_flags flags, mapping_size size)
+void x86_page_table::map(page_table_allocator & pta, u64 virtual_address, u64 physical_address, mapping_flags flags, mapping_size size)
 {
 	// TODO: assert VA canonical
 	bool rw = (flags & mapping_flags::writable) == mapping_flags::writable;
@@ -167,7 +168,7 @@ void x86_page_table::dump() const
 		dprintf("  [%03x]: ", i);
 		pml4_[i].dump();
 
-		pdp &pdpt = *(pdp *)page::get_from_base_address(pml4_[i].base_address()).base_address_ptr();
+		pdp & pdpt = *(pdp*)page::get_from_base_address(pml4_[i].base_address()).base_address_ptr();
 		for (int j = 0; j < 0x200; j++) {
 			if (!pdpt[j].present()) {
 				continue;
@@ -180,7 +181,7 @@ void x86_page_table::dump() const
 				continue;
 			}
 
-			pd &pdt = *(pd *)page::get_from_base_address(pdpt[j].base_address()).base_address_ptr();
+			pd & pdt = *(pd*)page::get_from_base_address(pdpt[j].base_address()).base_address_ptr();
 			for (int k = 0; k < 0x200; k++) {
 				if (!pdt[k].present()) {
 					continue;
@@ -193,7 +194,7 @@ void x86_page_table::dump() const
 					continue;
 				}
 
-				pt &ptt = *(pt *)page::get_from_base_address(pdt[k].base_address()).base_address_ptr();
+				pt &ptt = *(pt*)page::get_from_base_address(pdt[k].base_address()).base_address_ptr();
 				for (int l = 0; l < 0x200; l++) {
 					if (!ptt[l].present()) {
 						continue;

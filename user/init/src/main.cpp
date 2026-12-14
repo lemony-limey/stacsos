@@ -105,8 +105,7 @@ int main(const char* cmdline)
 		delete shell_proc;
 
 		console::get().write("Shell has \e\x04terminated\e\x07.  PRESS ENTER TO RESTART...\n");
-		while (console::get().read_char() != '\n')
-			;
+		while (console::get().read_char() != '\n') {}
 	}
 
 	return 0;

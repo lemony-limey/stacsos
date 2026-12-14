@@ -26,7 +26,7 @@ using namespace stacsos::kernel::fs;
 using namespace stacsos::kernel::mem;
 using namespace stacsos::kernel::arch::x86;
 
-static syscall_result do_open(process &owner, const char *path)
+static syscall_result do_open(process & owner, const char* path)
 {
 	auto node = vfs::get().lookup(path);
 	if (node == nullptr) {

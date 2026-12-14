@@ -11,16 +11,18 @@
 #include <stacsos/kernel/mem/large-object-allocator.h>
 #include <stacsos/kernel/mem/slab-cache.h>
 
-namespace stacsos::kernel::mem {
+namespace stacsos::kernel::mem
+{
 class memory_manager;
 
-class object_allocator {
+class object_allocator
+{
 public:
 	object_allocator();
 
-	void *alloc(size_t size);
-	void *realloc(void *obj, size_t size);
-	void free(void *obj);
+	void* alloc(size_t size);
+	void* realloc(void* obj, size_t size);
+	void  free(void* obj);
 
 private:
 	spinlock_irq object_allocator_lock_;

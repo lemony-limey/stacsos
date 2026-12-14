@@ -57,7 +57,7 @@ public:
 	}
 
 private:
-	u64 size_;
+	u64 size_;        // Total size of file in bytes.
 	u64 cur_offset_;  // Current offset within the file, indicating space used.
 };
 } // namespace stacsos::kernel::fs

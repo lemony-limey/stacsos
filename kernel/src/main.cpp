@@ -111,7 +111,8 @@ static void continue_main()
 
 	// Partition 0 is considered to be a block device?
 	auto & dev = device_manager::get().get_device_by_name<partition>("part0");
-	auto* fs = filesystem::create_from_bdev(dev, fs_type_hint::fat);  // create from block device
+	// Create filesystem from FAT structure on block device.
+	auto* fs = filesystem::create_from_bdev(dev, fs_type_hint::fat);
 	if (!fs)
 	{
 		panic("unable to create filesystem");
@@ -179,4 +180,7 @@ __noreturn void main(const char* cmdline)
 
 	// Tell the core manager to begin executing processes.
 	stacsos::kernel::arch::core_manager::get().go();
+
+	// Temporary kernel process starts and is scheduled in. It spins up a userspace process for /usr/init, which
+	// is what makes the shell appear.
 }

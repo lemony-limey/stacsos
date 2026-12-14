@@ -20,7 +20,7 @@ object_allocator::object_allocator()
 {
 }
 
-void *object_allocator::alloc(size_t size)
+void* object_allocator::alloc(size_t size)
 {
 	unique_irq_lock l(object_allocator_lock_);
 
@@ -43,7 +43,7 @@ void *object_allocator::alloc(size_t size)
 	return loa_.allocate(size);
 }
 
-void object_allocator::free(void *ptr)
+void object_allocator::free(void* ptr)
 {
 	unique_irq_lock l(object_allocator_lock_);
 

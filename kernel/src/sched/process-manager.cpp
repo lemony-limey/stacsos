@@ -43,54 +43,75 @@ shared_ptr<process> process_manager::create_kernel_process(continuation_fn cfn)
 // Takes a path to a binary (an ELF binary specifically?).
 shared_ptr<process> process_manager::create_process(const char* path_to_executable, const char* args)
 {
+	// Get a handle to the binary from the filesystem.
 	auto* binary = stacsos::kernel::fs::vfs::get().lookup(path_to_executable);
-	if (!binary) {
+	if (!binary)
+	{
 		dprintf("pm: binary '%s' not found\n", path_to_executable);
 		return nullptr;
 	}
 
+	// Indicate binary has been found.
 	dprintf("pm: found binary '%s'\n", path_to_executable);
 
+	// Get a shared handle to the file essentially an Rc<FileHandle>.
 	auto file = binary->open();
-	if (!file) {
+	if (!file)
+	{
 		dprintf("pm: unable to open binary\n");
 		return nullptr;
 	}
 
+	// Read the binary header into a buffer.
 	char header_buffer[0x40];
-	if (file->pread(header_buffer, 0, sizeof(header_buffer)) != sizeof(header_buffer)) {
+	if (file->pread(header_buffer, 0, sizeof(header_buffer)) != sizeof(header_buffer))
+	{
 		dprintf("pm: incorrect file size\n");
 		return nullptr;
 	}
 
-	if (((const elf_ident_header*)header_buffer)->ei_class != elf_ident_classes::ei_class_64bit) {
+	// Attempt to interpret the file header as that of a 64-bit ELF binary identifier and check if this 
+	// is of the correct type.
+	if (((const elf_ident_header*)header_buffer)->ei_class != elf_ident_classes::ei_class_64bit)
+	{
 		dprintf("pm: invalid elf class\n");
 		return nullptr;
 	}
 
+	// We've checked that we have a 64-bit ELF binary, so get the full header.
 	const elf_header<64>* ehdr = (const elf_header<64>*)header_buffer;
 
 	// parse elf file
 	// create process
 	// load address space
+	// load instructions into memory in the address space
+	// the stack pointer (rsp) will point to the start of the instructions when this begins
 	// create main thread
 
+	// Create a new user process.
 	auto proc = new process(exec_privilege::user);
 
+	// char[<number of program header entries> * <program header entry size>]
 	char* program_headers = new char[ehdr->e_phnum * ehdr->e_phentsize];
+	// e_phoff is likely the offset from which the program header begins.
 	file->pread(program_headers, ehdr->e_phoff, ehdr->e_phnum * ehdr->e_phentsize);
 
-	for (int seg_idx = 0; seg_idx < ehdr->e_phnum; seg_idx++) {
+	// Iterate over all entries in the program header table.
+	for (int seg_idx = 0; seg_idx < ehdr->e_phnum; seg_idx++)
+	{
 		const elf_programheader<64>* phdr = ((const elf_programheader<64>*)(program_headers + (seg_idx * ehdr->e_phentsize)));
 
 		// dprintf("hdr %d: type=%d flags=%x off=%lx vaddr=%lx paddr=%lx memsz=%lx filesz=%lx\n", seg_idx, phdr->p_type, phdr->p_flags, phdr->p_offset,
 		// phdr->p_vaddr, phdr->p_paddr, phdr->p_memsz, phdr->p_filesz);
 
-		if (phdr->p_type == elf_program_header_type::pt_load) {
+		// Check that this is a segment that can be loaded into memory.
+		if (phdr->p_type == elf_program_header_type::pt_load)
+		{
 			u64 vaddr_page = phdr->p_vaddr & PAGE_MASK;
 			u64 vaddr_page_offset = phdr->p_vaddr & ~PAGE_MASK;
 			u64 size = (phdr->p_memsz + vaddr_page_offset + (PAGE_SIZE - 1)) & PAGE_MASK;
 
+			// Add the region in which the binary is loaded into memory to the process' address space.
 			auto rgn = proc->addrspace().add_region(vaddr_page, size, region_flags::all, true);
 			if (!rgn) {
 				panic("unable to add region for segment");
@@ -105,8 +126,10 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 
 	delete[] program_headers;
 
+	// Data page is for constants.
 	auto data_page = proc->addrspace().alloc_region(0x1000, region_flags::readable, true);
-	if (!data_page) {
+	if (!data_page)
+	{
 		panic("unable to allocate data page");
 	}
 

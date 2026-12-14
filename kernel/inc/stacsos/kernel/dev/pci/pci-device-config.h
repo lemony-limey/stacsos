@@ -91,7 +91,6 @@ struct pci_legacy_transport : pci_transport
 
 	void write_config_word(u8 offset, u32 value) override
 	{
-
 		u32 address = (0x80000000u | (bus_ << 16) | (slot_ << 11) | (func_ << 8) | ((u32)offset & ~3u));
 
 		ioports::pci_config_address::write32(address);
@@ -121,7 +120,7 @@ private:
 class pci_device_configuration
 {
 public:
-	pci_device_configuration(pci_transport &transport)
+	pci_device_configuration(pci_transport & transport)
 		: transport_(transport)
 	{}
 
@@ -145,10 +144,15 @@ public:
 
 	// Header 0. BAR = Base Address Register
 	u32 bar0() const { return read_config_value<u32>(16); }
+	// Bar for region 1
 	u32 bar1() const { return read_config_value<u32>(20); }
+	// Bar for region 2
 	u32 bar2() const { return read_config_value<u32>(24); }
+	// Bar for region 3
 	u32 bar3() const { return read_config_value<u32>(28); }
+	// Bar for region 4
 	u32 bar4() const { return read_config_value<u32>(32); }
+	// Bar for region 5
 	u32 bar5() const { return read_config_value<u32>(36); }
 
 	u32 bar_by_index(int index)

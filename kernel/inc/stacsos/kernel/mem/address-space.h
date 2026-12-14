@@ -16,6 +16,8 @@ namespace stacsos::kernel::mem
 class page_table_allocator;
 class memory_manager;
 
+// Seems to be an abstraction that keeps track of what pages have been allocated and are currently available to
+// access within the current virtual address space.
 class address_space
 {
 	friend class memory_manager;
@@ -57,8 +59,8 @@ private:
 	{
 	}
 
-	page_table_allocator & pta_;  // Heap allocator? Or special allocator for entire page tables?
-	page_table* pt_;
+	page_table_allocator & pta_;  // Special allocator for entire page tables?
+	page_table* pt_;  // Page table for this address space.
 
 	// Is this the list of regions accessible to the process?
 	list<address_space_region*> regions_;

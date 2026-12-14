@@ -27,7 +27,7 @@ struct fa_result  // FA = file access?
 struct alloc_result
 {
 	syscall_result_code code;
-	void* ptr;
+	void* ptr;  // void* is still the same size as a u64 (8 bytes on a 64-bit system).
 };
 
 class syscalls

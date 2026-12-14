@@ -12,6 +12,7 @@ using namespace stacsos;
 
 process* process::create(const char* path, const char* args)
 {
+	// rc is a syscall_result
 	auto rc = syscalls::start_process(path, args);
 
 	if (rc.code != syscall_result_code::ok) {
