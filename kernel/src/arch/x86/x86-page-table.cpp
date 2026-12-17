@@ -22,19 +22,28 @@ static u64 l1_pg_off(u64 address) { return address & 0xfff; } // 4K
 static u64 l2_pg_off(u64 address) { return address & 0x1fffff; } // 2M
 static u64 l3_pg_off(u64 address) { return address & 0x3fffffff; } // 1G
 
+// Allocates a blank page and returns a pointer to it.
+// Called only whenever a new address space is created.
 x86_page_table* x86_page_table::create_empty(page_table_allocator & pta)
 {
 	page & pml4 = pta.allocate();
 	return (x86_page_table*)pml4.base_address_ptr();
 }
 
+// Create a brand new new page table in a new place in memory with the same entries as self->pml4_.
+// Note that self->pml4_ is neither modified nor deallocated during this process.
 x86_page_table* x86_page_table::create_linked_copy(page_table_allocator & pta)
 {
 	page & pml4 = pta.allocate();
 
+	// Get a pointer to the old page map table.
 	const u64* source_pml4_entries = (u64*)&pml4_;
+	// Get a pointer to new blank page just allocated at the start of this function.
 	u64* new_pml4_entries = (u64*)pml4.base_address_ptr();
 
+	// Copy over the old entries to the new blank page. This is alright because both pointers are u64*.
+	// Linked copy must be referring to the fact that while they are separate page tables, they contain
+	// the same entries.
 	for (int pml4_index = 0; pml4_index < 0x200; pml4_index++)
 	{
 		new_pml4_entries[pml4_index] = source_pml4_entries[pml4_index];
@@ -45,7 +54,7 @@ x86_page_table* x86_page_table::create_linked_copy(page_table_allocator & pta)
 
 void x86_page_table::map(page_table_allocator & pta, u64 virtual_address, u64 physical_address, mapping_flags flags, mapping_size size)
 {
-	// TODO: assert VA canonical
+	// TODO: assert Virtual Address is in canonical format
 	bool rw = (flags & mapping_flags::writable) == mapping_flags::writable;
 	bool user = (flags & mapping_flags::user_accessable) == mapping_flags::user_accessable;
 
@@ -53,7 +62,7 @@ void x86_page_table::map(page_table_allocator & pta, u64 virtual_address, u64 ph
 	if (!l4.present()) {
 		l4.reset();
 
-		page &l3page = pta.allocate();
+		page & l3page = pta.allocate();
 		l4.base_address(l3page.base_address());
 		l4.present(true);
 		l4.rw(rw);
@@ -126,12 +135,14 @@ void x86_page_table::map(page_table_allocator & pta, u64 virtual_address, u64 ph
 
 mapping x86_page_table::get_mapping(u64 virtual_address)
 {
-	pml4e &l4 = pml4_[pml4_index(virtual_address)];
+	// Page map table level 4 contains page directory pointer entries.
+	pml4e & l4 = pml4_[pml4_index(virtual_address)];
 	if (!l4.present()) {
 		return { mapping_result::unmapped, 0 };
 	}
 
-	pdpe &l3 = (*(pdp *)page::get_from_base_address(l4.base_address()).base_address_ptr())[pdp_index(virtual_address)];
+	// Get page directory pointer entry from level 4 page map table.
+	pdpe & l3 = (*(pdp *)page::get_from_base_address(l4.base_address()).base_address_ptr())[pdp_index(virtual_address)];
 	if (!l3.present()) {
 		return { mapping_result::unmapped, 0 };
 	}
@@ -140,7 +151,8 @@ mapping x86_page_table::get_mapping(u64 virtual_address)
 		return { mapping_result::ok, l3.base_address() + l3_pg_off(virtual_address) };
 	}
 
-	pde &l2 = (*(pd *)page::get_from_base_address(l3.base_address()).base_address_ptr())[pd_index(virtual_address)];
+	// Get page directory entry itself from the page directory pointer entry.
+	pde & l2 = (*(pd *)page::get_from_base_address(l3.base_address()).base_address_ptr())[pd_index(virtual_address)];
 	if (!l2.present()) {
 		return { mapping_result::unmapped, 0 };
 	}
@@ -149,7 +161,8 @@ mapping x86_page_table::get_mapping(u64 virtual_address)
 		return { mapping_result::ok, l2.base_address() + l2_pg_off(virtual_address) };
 	}
 
-	pte &l1 = (*(pt *)page::get_from_base_address(l2.base_address()).base_address_ptr())[pt_index(virtual_address)];
+	// Get page table entry from the page directory.
+	pte & l1 = (*(pt *)page::get_from_base_address(l2.base_address()).base_address_ptr())[pt_index(virtual_address)];
 	if (!l1.present()) {
 		return { mapping_result::unmapped, 0 };
 	}
@@ -168,6 +181,7 @@ void x86_page_table::dump() const
 		dprintf("  [%03x]: ", i);
 		pml4_[i].dump();
 
+		// Get corresponding page directory pointer.
 		pdp & pdpt = *(pdp*)page::get_from_base_address(pml4_[i].base_address()).base_address_ptr();
 		for (int j = 0; j < 0x200; j++) {
 			if (!pdpt[j].present()) {
@@ -181,6 +195,7 @@ void x86_page_table::dump() const
 				continue;
 			}
 
+			// Get corresponding page directory.
 			pd & pdt = *(pd*)page::get_from_base_address(pdpt[j].base_address()).base_address_ptr();
 			for (int k = 0; k < 0x200; k++) {
 				if (!pdt[k].present()) {
@@ -194,13 +209,15 @@ void x86_page_table::dump() const
 					continue;
 				}
 
-				pt &ptt = *(pt*)page::get_from_base_address(pdt[k].base_address()).base_address_ptr();
+				// Get corresponding page table.
+				pt & ptt = *(pt*)page::get_from_base_address(pdt[k].base_address()).base_address_ptr();
 				for (int l = 0; l < 0x200; l++) {
 					if (!ptt[l].present()) {
 						continue;
 					}
 
 					dprintf("        [%03x]: ", l);
+					// Print corresponding page table entry.
 					ptt[l].dump();
 				}
 			}

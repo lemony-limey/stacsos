@@ -59,11 +59,24 @@ private:
 	{
 	}
 
-	page_table_allocator & pta_;  // Special allocator for entire page tables?
+	page_table_allocator & pta_;  // Abstraction over the creation of entire page tables. Shared by the address space.
 	page_table* pt_;  // Page table for this address space.
 
 	// Is this the list of regions accessible to the process?
+	/* 
+	 * class address_space_region
+	 * {
+	 * 	   u64 base, size;
+	 *     region_flags flags;
+	 *     page* storage;
+	 * }
+	 */
+	// A list of mappings for the current address space of virtual addresses to physical pages that have
+	// actually been allocated by the memory manager.
+	// HashMap may be better for constant time access as the size of the list grows in larger programs.
 	list<address_space_region*> regions_;
+	// The VIRTUAL address of the next region (i.e., page) that will be allocated when the user calls the 
+	// equivalent of malloc() within this address space.
 	u64 next_alloc_rgn_;
 };
 } // namespace stacsos::kernel::mem

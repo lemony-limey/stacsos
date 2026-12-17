@@ -77,9 +77,13 @@ struct pml4e : base_entry
 	u64 pde_base_address() const { return bits & 1; }
 } __packed;
 
+// Page table entry
 using pt = base_table<pte>;
+// Page directory entry
 using pd = base_table<pde>;
+// Page directory pointer table entry
 using pdp = base_table<pdpe>;
+// page map table level 4
 using pml4 = base_table<pml4e>;
 
 } // namespace stacsos::kernel::arch::x86

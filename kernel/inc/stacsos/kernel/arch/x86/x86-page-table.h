@@ -121,6 +121,7 @@ private:
 
 	// The top-level X86 page table, i.e. the PML4.  This needs to be the one and only field in this class, as we need to be able to
 	// re-interpret pointers.
+	// Page map table level 4.
 	pml4 pml4_;
 } __packed;
 

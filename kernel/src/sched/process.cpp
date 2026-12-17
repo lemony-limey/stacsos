@@ -61,7 +61,7 @@ void process::on_thread_stopped(thread & thread)
 {
 	// dprintf("proc: thread stopped\n");
 
-	// Don't do anything further for the kernel process.
+	// Don't do anything further for the kernel process/if we're in kernel mode.
 	if (priv_ == exec_privilege::kernel)
 	{
 		return;

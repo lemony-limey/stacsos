@@ -30,7 +30,11 @@ public:
 	process(exec_privilege priv)
 		: priv_(priv)
 		, state_(process_state::created)
+		// 0x7fff_2000_0000 seems to be specified here as the starting address for the allocable region, and will
+		// likely be a VIRTUAL ADDRESS.
+		// Heap grows up.
 		, vma_(mem::memory_manager::get().root_address_space().create_linked(0x7fff'2000'0000))  // A subset of the root address space?
+		// VIRTUAL ADDRESS representing where the user's stack is in virtual memory. Less because stack grows down.
 		, next_user_stack_(0x7fff'1000'0000)
 	{
 	}
@@ -44,7 +48,8 @@ public:
 	void start();
 	void stop();
 
-	// What does a process' address space represent?
+	// What does a process' address space represent? All of the memory allocated to that particular process?
+	// How would this be translated to execution contexts?
 	mem::address_space & addrspace() const { return *vma_; }
 
 	auto_reset_event & state_changed_event() { return state_changed_event_; }

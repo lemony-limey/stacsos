@@ -127,6 +127,7 @@ extern "C" syscall_result handle_syscall(syscall_numbers index, u64 arg0, u64 ar
 		return operation_result_to_syscall_result(o->ioctl(arg1, (void *)arg2, arg3));
 	}
 
+	// Allocate some available memory from within the address space of the calling process.
 	case syscall_numbers::alloc_mem: {
 		auto rgn = current_thread.owner().addrspace().alloc_region(PAGE_ALIGN_UP(arg0), region_flags::readwrite, true);
 
@@ -170,6 +171,7 @@ extern "C" syscall_result handle_syscall(syscall_numbers index, u64 arg0, u64 ar
 		return syscall_result { syscall_result_code::ok, 0 };
 	}
 
+	// Doesn't actually do anything yet: thread->join() panics as unimplemented.
 	case syscall_numbers::join_thread: {
 		auto thread_object = object_manager::get().get_object(current_process, arg0);
 		if (!thread_object) {
@@ -185,6 +187,8 @@ extern "C" syscall_result handle_syscall(syscall_numbers index, u64 arg0, u64 ar
 	}
 
 	case syscall_numbers::poweroff: {
+		// What does port 0x604 represent? Is this a QEMU specific thing?
+		// What does 0x2000 imply?
 		pio::outw(0x604, 0x2000);
 		return syscall_result { syscall_result_code::ok, 0 };
 	}

@@ -107,9 +107,9 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 		// Check that this is a segment that can be loaded into memory.
 		if (phdr->p_type == elf_program_header_type::pt_load)
 		{
-			u64 vaddr_page = phdr->p_vaddr & PAGE_MASK;
-			u64 vaddr_page_offset = phdr->p_vaddr & ~PAGE_MASK;
-			u64 size = (phdr->p_memsz + vaddr_page_offset + (PAGE_SIZE - 1)) & PAGE_MASK;
+			u64 vaddr_page = phdr->p_vaddr & PAGE_MASK;  // align the address down at page granularity to clear the offset within the page.
+			u64 vaddr_page_offset = phdr->p_vaddr & ~PAGE_MASK;  // save only the offset bits.
+			u64 size = (phdr->p_memsz + vaddr_page_offset + (PAGE_SIZE - 1)) & PAGE_MASK;  // size is given in bytes of pages.
 
 			// Add the region in which the binary is loaded into memory to the process' address space.
 			auto rgn = proc->addrspace().add_region(vaddr_page, size, region_flags::all, true);
@@ -126,7 +126,7 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 
 	delete[] program_headers;
 
-	// Data page is for constants.
+	// Data page (page size is 0x1000 bytes) is for constants.
 	auto data_page = proc->addrspace().alloc_region(0x1000, region_flags::readable, true);
 	if (!data_page)
 	{
@@ -138,6 +138,7 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 	proc->create_thread(ehdr->e_entry, (void*)data_page->base);
 
 	auto pp = shared_ptr(proc);  // pp = process pointer?
+	// process_manager->active_processes_ contains all shared pointers to all currently running processes on the system.
 	active_processes_.append(pp);
 
 	return pp;

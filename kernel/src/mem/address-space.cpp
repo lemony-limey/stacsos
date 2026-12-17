@@ -13,8 +13,10 @@
 
 using namespace stacsos::kernel::mem;
 
+// Note that alloc_rgn_start is likely a VIRTUAL ADDRESS, because it is always passed the same value.
 address_space* address_space::create_linked(u64 alloc_rgn_start)
 {
+	// TODO: What is self->pt_ specifically, as in what page table does it represent?
 	// Linked page tables?
 	auto linked_pt = pt_->create_linked_copy(pta_);
 	return new address_space(pta_, linked_pt, alloc_rgn_start);
@@ -30,6 +32,7 @@ address_space_region* address_space::alloc_region(u64 size, region_flags flags, 
 	return add_region(base, size, flags, allocate);
 }
 
+// Is size given in pages?
 address_space_region* address_space::add_region(u64 base, u64 size, region_flags flags, bool allocate)
 {
 	auto rgn = new address_space_region();
@@ -41,13 +44,15 @@ address_space_region* address_space::add_region(u64 base, u64 size, region_flags
 
 	if (allocate) 
 	{
-		// Number of pages in the region.
+		// Number of pages in the requested region.
 		u64 pages = (size + (PAGE_SIZE - 1)) / PAGE_SIZE;
+		// Get a block of 2^n zeroed physical pages from the buddy system, where n = ceil(log2(pages)).
 		rgn->storage = &memory_manager::get().pgalloc().allocate_pages(log2_ceil(pages), page_allocation_flags::zero).to_page();
 
 		u64 cur_virt = base;
 		u64 cur_phys = rgn->storage->base_address();
 
+		// Map each allocated physical page to the specified virtual address for this region.
 		for (u64 i = 0; i < pages; i++)
 		{
 			//dprintf("map virt=%p phys=%p\n", cur_virt, cur_phys);
@@ -59,6 +64,7 @@ address_space_region* address_space::add_region(u64 base, u64 size, region_flags
 		rgn->storage = nullptr;
 	}
 
+	// Add this newly allocated region to the linked list of regions in the current address space.
 	regions_.append(rgn);
 
 	return rgn;

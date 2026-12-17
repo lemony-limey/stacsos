@@ -200,6 +200,7 @@ void memory_manager::initialise_object_allocator()
 	// Nothing to do to initialise the object allocator!
 }
 
+// Memory manager is a static singleton, so ptalloc_ will refer to the only instantiated page table allocator.
 void memory_manager::activate_primary_mapping()
 {
 	root_address_space_ = new address_space(ptalloc_, (u64)0);

@@ -31,6 +31,9 @@ static const u16 U16_MAX = 0xffffu;
 
 static const unsigned long PAGE_BITS = 12;
 static const unsigned long PAGE_SIZE = 1 << PAGE_BITS;
+// (PAGE_SIZE - 1ull) would have all of the page bits set to 1. The negation of this
+// will set all the higher bits that don't relate to addresses inside the page, thus
+// aligning the page downwards when binary AND is performed with this mask.
 static const unsigned long PAGE_MASK = ~(PAGE_SIZE - 1ull);
 
 #define PAGE_ALIGN_DOWN(__addr) ((__addr) & PAGE_MASK)
