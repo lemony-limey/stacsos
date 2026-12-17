@@ -28,6 +28,7 @@ void block_device::write_blocks_sync(const void* buffer, u64 start, u64 count)
 void block_device::submit_sync_request(block_io_request_direction direction, void* buffer, u64 start, u64 count)
 {
 	block_io_request io_req;
+	// request direction is read or write
 	io_req.direction = direction;
 	io_req.start_block = start;
 	io_req.block_count = count;

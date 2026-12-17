@@ -28,6 +28,7 @@ void *large_object_allocator::allocate(size_t size)
 
 	// This is technically locked by the "object allocator" spin lock.
 
+	// Rounds size up to the nearest page.
 	u64 nr_pages = (size + PAGE_SIZE - 1) >> PAGE_BITS;
 	u64 target = (u64)base_;
 

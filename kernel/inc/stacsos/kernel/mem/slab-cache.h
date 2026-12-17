@@ -47,7 +47,7 @@ private:
 
 		size_t used_objects() const { return used_count_; }
 
-		void *allocate()
+		void* allocate()
 		{
 			assert(state() != slab_state::full);
 
@@ -63,7 +63,7 @@ private:
 			return object_ptr(free_object);
 		}
 
-		void free(void *ptr)
+		void free(void* ptr)
 		{
 			u64 used_object = index_of(ptr);
 
@@ -71,11 +71,11 @@ private:
 			used_count_--;
 		}
 
-		bool contains_object(void *ptr) { return ((uintptr_t)ptr >= (uintptr_t)this) && ((uintptr_t)ptr < (uintptr_t)this + slab_memory_size); }
+		bool contains_object(void* ptr) { return ((uintptr_t)ptr >= (uintptr_t)this) && ((uintptr_t)ptr < (uintptr_t)this + slab_memory_size); }
 
-		void *object_ptr(object_index_type object_index) { return (void *)((uintptr_t)this + (object_index * object_size)); }
+		void* object_ptr(object_index_type object_index) { return (void*)((uintptr_t)this + (object_index * object_size)); }
 
-		object_index_type index_of(void *object_ptr) { return ((uintptr_t)object_ptr - (uintptr_t)this) / object_size; }
+		object_index_type index_of(void* object_ptr) { return ((uintptr_t)object_ptr - (uintptr_t)this) / object_size; }
 
 	private:
 		slab *next_;

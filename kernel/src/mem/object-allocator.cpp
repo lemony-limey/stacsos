@@ -13,6 +13,7 @@
 
 using namespace stacsos::kernel::mem;
 
+// Define where the heap begins in virtual memory.
 #define VMALLOC_AREA 0xfffff00000000000
 
 object_allocator::object_allocator()

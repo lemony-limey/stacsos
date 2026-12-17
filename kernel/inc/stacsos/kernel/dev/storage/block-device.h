@@ -16,6 +16,8 @@ enum class block_io_request_direction { read, write };
 
 struct block_io_request;
 
+// This is a generic block request that contains the necessary information required
+// that a real block request for the underlying device can be formed from.
 struct block_io_request
 {
 	block_io_request_direction direction;
@@ -25,6 +27,8 @@ struct block_io_request
 	sched::completion completion;  // The handle to wake the thread?
 };
 
+// Block device exists to act as an interface since interfaces in C++ are just abstract
+// classes, and there is no direct equilvalent to traits.
 class block_device : public device
 {
 public:
