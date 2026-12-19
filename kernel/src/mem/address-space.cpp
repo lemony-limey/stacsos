@@ -72,5 +72,5 @@ address_space_region* address_space::add_region(u64 base, u64 size, region_flags
 
 void address_space::remove_region(u64 base, u64 size, region_flags flags)
 {
-	//
+	// Unimplemented
 }

@@ -30,7 +30,7 @@ protected:
 	block_device & parent() const { return parent_; }
 
 private:
-	block_device &parent_;
+	block_device & parent_;
 };
 
 // Partition is a subclass of block device.

@@ -17,7 +17,7 @@ struct partition_table_entry
 
 static_assert(sizeof(partition_table_entry) == 16, "partition table entry size incorrect");
 
-// Scanned by an AHCI storage device.
+// Scanned by an AHCI storage device. AHCI must be how partitions are discovered, not via the bootloader.
 void mbr::scan()
 {
 	u8* buffer = new u8[512];

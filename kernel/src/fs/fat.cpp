@@ -31,6 +31,7 @@ struct bios_parameter_block
 	u32 nr_large_sectors;
 } __packed;
 
+// FAT12 and FAT16 share the same extended boot record.
 // EBR = extended boot record
 struct fat12_ebr
 {
@@ -119,6 +120,7 @@ void fat_filesystem::init()
 		panic("FAT32 not supported");
 	}
 
+	// FAT12 and FAT16 share the same extended boot record format.
 	const fat12_ebr* ebr = (const fat12_ebr*)&buffer[0x24];
 
 	if (ebr->signature != 0x29)
