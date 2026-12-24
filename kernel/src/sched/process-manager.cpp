@@ -23,19 +23,28 @@ using namespace stacsos::kernel::arch;
 void process_manager::init() { dprintf("processes: init\n"); }
 
 // There is only 1 kernel process by the sound of things.
+// continuation_fn is a function that takes a void pointer and returns nothing
 shared_ptr<process> process_manager::create_kernel_process(continuation_fn cfn)
 {
+	// We are expecting the kernel process to be null initially.
 	if (kernel_process_)
 	{
 		panic("Kernel process already created");
 	}
 
+	// Create a new process with kernel privileges initially, and set its first
+	// thread to execute the continuation function provided as an argument to
+	// this function (create_kernel_process()).
 	auto kernel_process = new process(exec_privilege::kernel);
 	kernel_process->create_thread((u64)cfn);
 
+	// Active processes are held in shared pointers. why? So it can be stored in the active_processes
+	// list and returned from this function. It would be stack allocated if returned from this 
+	// function, and thus the returned pointer would be dangling.
 	auto kernel_process_ptr = shared_ptr(kernel_process);
 	active_processes_.append(kernel_process_ptr);
 
+	// Store this newly created process in the kernel process handle.
 	kernel_process_ = kernel_process_ptr;
 	return kernel_process_ptr;
 }
@@ -43,7 +52,7 @@ shared_ptr<process> process_manager::create_kernel_process(continuation_fn cfn)
 // Takes a path to a binary (an ELF binary specifically?).
 shared_ptr<process> process_manager::create_process(const char* path_to_executable, const char* args)
 {
-	// Get a handle to the binary from the filesystem.
+	// Get a handle to the binary from the filesystem. If not found, return null.
 	auto* binary = stacsos::kernel::fs::vfs::get().lookup(path_to_executable);
 	if (!binary)
 	{
@@ -62,7 +71,11 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 		return nullptr;
 	}
 
+	// START OF HEADER PARSING
+
 	// Read the binary header into a buffer.
+	// Note that pread() seems to return the number of bytes read, but in the case of a file it returns the value
+	// passed in as the length argument, which is possibly a shortcut.
 	char header_buffer[0x40];
 	if (file->pread(header_buffer, 0, sizeof(header_buffer)) != sizeof(header_buffer))
 	{
@@ -82,6 +95,7 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 	const elf_header<64>* ehdr = (const elf_header<64>*)header_buffer;
 
 	// parse elf file
+	// 
 	// create process
 	// load address space
 	// load instructions into memory in the address space
@@ -126,6 +140,8 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 
 	delete[] program_headers;
 
+	// END OF HEADER PARSING
+
 	// Data page (page size is 0x1000 bytes) is for constants.
 	auto data_page = proc->addrspace().alloc_region(0x1000, region_flags::readable, true);
 	if (!data_page)
@@ -133,13 +149,17 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 		panic("unable to allocate data page");
 	}
 
+	// Copy arguments into process' data page.
+	// Why plus 1?
 	memops::strncpy((char*)data_page->storage->base_address_ptr(), args, memops::strlen(args) + 1);
 
+	// Thread requires elf header entry and data page base address to be created.
 	proc->create_thread(ehdr->e_entry, (void*)data_page->base);
 
 	auto pp = shared_ptr(proc);  // pp = process pointer?
 	// process_manager->active_processes_ contains all shared pointers to all currently running processes on the system.
 	active_processes_.append(pp);
 
+	// Return the newly created process.
 	return pp;
 }
