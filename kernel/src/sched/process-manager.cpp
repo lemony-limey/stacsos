@@ -107,33 +107,36 @@ shared_ptr<process> process_manager::create_process(const char* path_to_executab
 
 	// char[<number of program header entries> * <program header entry size>]
 	char* program_headers = new char[ehdr->e_phnum * ehdr->e_phentsize];
-	// e_phoff is likely the offset from which the program header begins.
+	// e_phoff is the offset from which the program headers begin.
 	file->pread(program_headers, ehdr->e_phoff, ehdr->e_phnum * ehdr->e_phentsize);
 
-	// Iterate over all entries in the program header table.
+	// Iterate over all program headers.
 	for (int seg_idx = 0; seg_idx < ehdr->e_phnum; seg_idx++)
 	{
+		// Handle to current program header.
 		const elf_programheader<64>* phdr = ((const elf_programheader<64>*)(program_headers + (seg_idx * ehdr->e_phentsize)));
 
 		// dprintf("hdr %d: type=%d flags=%x off=%lx vaddr=%lx paddr=%lx memsz=%lx filesz=%lx\n", seg_idx, phdr->p_type, phdr->p_flags, phdr->p_offset,
 		// phdr->p_vaddr, phdr->p_paddr, phdr->p_memsz, phdr->p_filesz);
 
-		// Check that this is a segment that can be loaded into memory.
+		// Check that this is a segment that can be loaded into memory. PT_LOAD = 1.
 		if (phdr->p_type == elf_program_header_type::pt_load)
 		{
 			u64 vaddr_page = phdr->p_vaddr & PAGE_MASK;  // align the address down at page granularity to clear the offset within the page.
 			u64 vaddr_page_offset = phdr->p_vaddr & ~PAGE_MASK;  // save only the offset bits.
 			u64 size = (phdr->p_memsz + vaddr_page_offset + (PAGE_SIZE - 1)) & PAGE_MASK;  // size is given in bytes of pages.
 
-			// Add the region in which the binary is loaded into memory to the process' address space.
+			// Add the region in which the binary is to be loaded into memory to the process' address space.
 			auto rgn = proc->addrspace().add_region(vaddr_page, size, region_flags::all, true);
-			if (!rgn) {
+			if (!rgn)
+			{
 				panic("unable to add region for segment");
 			}
 
 			// rgn->storage
 			void* target = (char*)rgn->storage->base_address_ptr() + vaddr_page_offset;
 			// dprintf("copy to %p\n", target);
+			// The read should not return an error because the memory region has been mapped into the current virtual address space.
 			file->pread(target, phdr->p_offset, phdr->p_filesz);
 		}
 	}

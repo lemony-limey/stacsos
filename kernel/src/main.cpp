@@ -183,4 +183,6 @@ __noreturn void main(const char* cmdline)
 
 	// Temporary kernel process starts and is scheduled in. It spins up a userspace process for /usr/init, which
 	// is what makes the shell appear.
+
+	// This point is unreachable, as core_manager::go() never returns, despite lacking the annotation.
 }

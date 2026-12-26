@@ -97,7 +97,7 @@ template <> struct elf_header<32>
 	u16 e_machine;
 	u32 e_version;
 	u32 e_entry;
-	u32 e_phoff;
+	u32 e_phoff;  // Offset of the first program header entry.
 	u32 e_shoff;
 	u32 e_flags;
 	u16 e_ehsize;
