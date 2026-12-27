@@ -51,9 +51,12 @@ protected:
 	virtual fs_node* resolve_child(const string & name) { return nullptr; }
 
 private:
+	// The filesystem that owns this node?
 	filesystem & fs_;
 	fs_node*     parent_node_;
+	// File or directory.
 	fs_node_kind kind_;
+	// If this is a directory, this is a pointer to whatever filesystem is mounted to this node, if applicable.
 	filesystem*  mounted_fs_;
 	string       name_;
 };

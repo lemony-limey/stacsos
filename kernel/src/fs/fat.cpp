@@ -137,8 +137,11 @@ void fat_filesystem::init()
 	root_.sector_ = first_data_sector - root_dir_sectors;
 }
 
+// Returns a shared pointer to the underlying buffer (equivalent would be Rc<_>, but probably
+// without an inner RefCell<_>).
 shared_ptr<u8> fat_filesystem::read_cluster_from_sector(u64 sector)
 {
+	// Allocate a buffer on the heap.
 	shared_ptr<u8> buffer = shared_ptr<u8>(new u8[512 * sectors_per_cluster]);
 
 	bdev_.read_blocks_sync(buffer.get(), sector, sectors_per_cluster);
@@ -165,6 +168,7 @@ fs_node* fat_node::mkdir(const char* name)
 	return new_dir;
 }
 
+// Search for a child node by name.
 fs_node* fat_node::resolve_child(const string & name)
 {
 	load();
@@ -320,7 +324,11 @@ size_t fat_file::pread(void* buffer, size_t offset, size_t length)
 	u64 remaining_length = length;
 	while (remaining_length > 0)
 	{
+		// Calculate how much is left to read.
+		// If the target cluster offset plus the remaining length is greater than the cluster size, return the size of the data remaining in the cluster.
+		// Otherwise, this will be the last cluster to be read, so just return the remaining length.
 		u64 read_length = ((target_cluster_offset + remaining_length) > cluster_size) ? (cluster_size - target_cluster_offset) : remaining_length;
+
 
 		auto cluster_data = fs_.read_cluster(this_cluster);
 

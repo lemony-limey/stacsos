@@ -24,7 +24,7 @@ enum class fs_type_hint { best_guess, tarfs, fat };
 class filesystem
 {
 public:
-	// basically inodes
+	// Get the root node of the current filesystem
 	virtual fs_node & root() = 0;
 
 	virtual ~filesystem() { }

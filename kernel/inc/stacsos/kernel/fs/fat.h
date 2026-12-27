@@ -40,7 +40,9 @@ private:
 	void read_cluster_list(u64 first_cluster, u64 file_size);
 
 	fat_filesystem & fs_;
+	// An array of pointers?
 	u64* clusters_;
+	// The length of the pointer array?
 	u64 nr_clusters_;
 };
 
