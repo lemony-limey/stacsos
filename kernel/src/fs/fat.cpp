@@ -144,12 +144,14 @@ shared_ptr<u8> fat_filesystem::read_cluster_from_sector(u64 sector)
 	// Allocate a buffer on the heap.
 	shared_ptr<u8> buffer = shared_ptr<u8>(new u8[512 * sectors_per_cluster]);
 
+	// buffer.get() returns the pointer to the buffer's underlying memory.
 	bdev_.read_blocks_sync(buffer.get(), sector, sectors_per_cluster);
 	return buffer;
 }
 
 u64 fat_filesystem::next_cluster(u64 this_cluster)
 {
+	// Why u32s?
 	u32 fat_offset = this_cluster * 2;
 	u32 fat_sector = first_fat_sector + (fat_offset / 512);
 	u32 entry_offset = fat_offset % 512;
@@ -160,8 +162,12 @@ u64 fat_filesystem::next_cluster(u64 this_cluster)
 	return value;
 }
 
+// Note that this makes a directory within the kernel's FAT filesystem abstraction by creating a new
+// child node for the current FS node, but does not modify or create any new directory within the FAT
+// filesystem on whatever block device it originated from.
 fs_node* fat_node::mkdir(const char* name)
 {
+	// new fat_node(filesystem, parent_node, type, name, sector, cluster, data size)
 	auto new_dir = new fat_node(fs(), this, fs_node_kind::directory, string(name), 0, 0, 0);
 	children_.append(new_dir);
 
@@ -186,12 +192,13 @@ fs_node* fat_node::resolve_child(const string & name)
 
 void fat_node::load()
 {
-	// Do nothing if the node has already been loaded
+	// Do nothing if the node has already been loaded.
 	if (loaded_) { return; }
 
 	// Interpret the fs_ attribute from superclass fs_node as a fat_filesystem.
 	fat_filesystem & fatfs = ((fat_filesystem &)fs());
 
+	// Start from the current cluster this node resides in.
 	u64 this_cluster = cluster_;
 
 	do {
@@ -212,6 +219,7 @@ void fat_node::load()
 				continue;
 			}
 
+			// Filename is max length 11 for FAT12. If filename is longer, keep searching for the rest of it.
 			if (dentry[11] == 0x0f) {
 				has_long_filename = true;
 
@@ -251,12 +259,21 @@ void fat_node::load()
 				continue;
 			}
 
+			// Short filenames are only 11 characters long, so the 12th byte would be null.
 			char short_filename[12] = { 0 };
 			memops::memcpy(short_filename, dentry, 11);
-			for (int i = 0; i < 11; i++) {
-				if (short_filename[i] == 0x20) {
+			for (int i = 0; i < 11; i++)
+			{
+				// 0x20 = 32 = Space character
+				if (short_filename[i] == 0x20)
+				{
 					short_filename[i] = 0;
-				} else if (short_filename[i] > 0x40 && short_filename[i] < 0x5b) {
+				} 
+				// 0x41..=0x5a are the uppercase characters.
+				// 0x61..=0x7a are the lowercase characters.
+				// 0x41 | 0x20 = 0x61, converting from uppercase to lowercase.
+				else if (short_filename[i] > 0x40 && short_filename[i] < 0x5b)
+				{
 					short_filename[i] |= 0x20;
 				}
 			}
@@ -294,11 +311,17 @@ void fat_file::read_cluster_list(u64 first_cluster, u64 file_size)
 	// Why -1 to cluster size to get end position inclusive of the end of the file, otherwise number of clusters would be 1 greater. Integer division as well.
 	nr_clusters_ = (file_size + (cluster_size - 1)) / cluster_size;
 
+	// An array of u64 cluster numbers that make up the file.
 	clusters_ = new u64[nr_clusters_];
 
 	u64 this_cluster = first_cluster;
 	for (int i = 0; i < nr_clusters_; i++)
 	{
+		// https://wiki.osdev.org/FAT#FAT_16_2
+		// Cluster number >= 0xfff8 indicates no more clusters in the chain.
+		// If we've encountered this before the end of the cluster list, it is likely
+		// that either the cluster count is wrong or there is insufficient space for the
+		// file on the block device.
 		if (this_cluster >= 0xFFF8) 
 		{
 			dprintf("fat: warning: not enough clusters for reported file size\n");
@@ -306,7 +329,9 @@ void fat_file::read_cluster_list(u64 first_cluster, u64 file_size)
 			break;
 		}
 
+		// Add the current cluster number to the list.
 		clusters_[i] = this_cluster;
+		// Effectively dereference this cluster to follow it to the next one.
 		this_cluster = fs_.next_cluster(this_cluster);
 	}
 }
@@ -317,8 +342,11 @@ size_t fat_file::pread(void* buffer, size_t offset, size_t length)
 	u64 target_cluster_index = offset / cluster_size;
 	u64 target_cluster_offset = offset % cluster_size;
 
+	// Get the cluster corresponding to the current offset within the file.
 	u64 this_cluster = clusters_[target_cluster_index++];
 
+	// Pointer to the start of the buffer (or at least the start of the section of the buffer
+	// the buffer pointer argument corresponds to).
 	u8* buffer_pos = (u8*)buffer;
 
 	u64 remaining_length = length;
@@ -329,11 +357,13 @@ size_t fat_file::pread(void* buffer, size_t offset, size_t length)
 		// Otherwise, this will be the last cluster to be read, so just return the remaining length.
 		u64 read_length = ((target_cluster_offset + remaining_length) > cluster_size) ? (cluster_size - target_cluster_offset) : remaining_length;
 
-
+		// Returns a shared_ptr<u8> (i.e., a shared pointer to the cluster data).
 		auto cluster_data = fs_.read_cluster(this_cluster);
 
+		// memcpy(dest, src, copy_size);
 		memops::memcpy(buffer_pos, cluster_data.get() + target_cluster_offset, read_length);
 
+		// Advance the pointer
 		buffer_pos += read_length;
 		remaining_length -= read_length;
 
@@ -351,7 +381,9 @@ size_t fat_file::pread(void* buffer, size_t offset, size_t length)
 		target_cluster_offset = 0; // Start at the beginning of the next cluster.
 	}
 
+	// Return how many bytes were read into the buffer.
 	return length - remaining_length;
 }
 
+// Writes are not yet supported.
 size_t fat_file::pwrite(const void* buffer, size_t offset, size_t length) { return 0; }

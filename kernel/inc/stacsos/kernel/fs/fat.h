@@ -40,9 +40,10 @@ private:
 	void read_cluster_list(u64 first_cluster, u64 file_size);
 
 	fat_filesystem & fs_;
-	// An array of pointers?
+	// An array of u64 cluster numbers, representing the cluster numbers that make up the
+	// file, in sequential order of the file's contents.
 	u64* clusters_;
-	// The length of the pointer array?
+	// The length of the clusters_ array.
 	u64 nr_clusters_;
 };
 
@@ -70,9 +71,13 @@ protected:
 private:
 	void load();
 
+	// The sector and cluster in which this node resides.
 	u64 sector_, cluster_;
+	// The size of this node's data.
 	u64 data_size_;
+	// Has load() been called on self.
 	bool loaded_;
+	// All child nodes.
 	list<fat_node*> children_;
 };
 
@@ -91,6 +96,7 @@ public:
 
 	virtual ~fat_filesystem() {}
 
+	// Returns the root node of the FAT filesystem specifcally, not the root of the rootfs.
 	virtual fs_node & root() override { return root_; }
 
 private:
@@ -103,8 +109,10 @@ private:
 
 	u64 next_cluster(u64 this_cluster);
 
+	// The root of the representation of the FAT filesystem.
 	fat_node root_;
 
+	// Info relevant to the entire FAT filesystem.
 	u64 total_sectors;
 	u64 fat_size;
 	u64 root_dir_sectors;
@@ -113,5 +121,6 @@ private:
 	u64 data_sectors;
 	u64 total_clusters;
 	u64 sectors_per_cluster;
+	// Also has block device handle from physical_filesystem
 };
 } // namespace stacsos::kernel::fs
