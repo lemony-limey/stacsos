@@ -68,12 +68,15 @@ struct fat32_ebr
 // No reason not to support fat32 I suppose.
 void fat_filesystem::init()
 {
+	// TODO: What is the "m" for in mbuffer? Master Boot Record?
 	auto mbuffer = shared_ptr((u8 *)new u8[512]);
-	// Get() returns a shared_ptr to a u8.
+	// Get() returns a u8* to the underlying allocation.
 	auto buffer = mbuffer.get();
 
 	dprintf("fat: init\n");
 
+	// read_blocks_sync(buffer_ptr, starting_block, block_count);
+	// Block size is assumed to be 512.
 	bdev_.read_blocks_sync(buffer, 0, 1);
 
 	// The magic number should be 0x55aa.

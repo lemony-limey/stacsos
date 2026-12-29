@@ -19,6 +19,7 @@ class fat_filesystem;
 class fat_file;
 
 
+// Inherits methods from file.
 class fat_file : public file
 {
 public:
@@ -47,6 +48,7 @@ private:
 	u64 nr_clusters_;
 };
 
+
 class fat_node : public fs_node
 {
 	friend class fat_filesystem;
@@ -73,13 +75,14 @@ private:
 
 	// The sector and cluster in which this node resides.
 	u64 sector_, cluster_;
-	// The size of this node's data.
+	// The size of this node's data (in bytes?).
 	u64 data_size_;
-	// Has load() been called on self.
+	// Indicates if load() has been called on self.
 	bool loaded_;
 	// All child nodes.
 	list<fat_node*> children_;
 };
+
 
 class fat_filesystem : public physical_filesystem
 {

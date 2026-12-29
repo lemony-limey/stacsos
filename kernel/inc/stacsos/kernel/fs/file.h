@@ -11,7 +11,7 @@ namespace stacsos::kernel::fs
 {
 class filesystem;
 
-// Generic handle for a file.
+// Generic handle for a file. Is this an abstract class? I don't think so.
 class file
 {
 public:
