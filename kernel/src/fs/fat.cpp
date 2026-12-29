@@ -223,16 +223,20 @@ void fat_node::load()
 		// Read in the current cluster data.
 		auto cluster_data = fatfs.read_cluster(this_cluster);
 
-		// Parse dentries from this cluster
+		// Parse directory entries from this cluster.
 		bool has_long_filename = false;
 		string long_filename;
 
-		// dentry = Data entry?
-		for (const u8 *dentry = &(cluster_data.get())[0]; dentry < &(cluster_data.get())[512 * fatfs.sectors_per_cluster]; dentry += 32) {
-			if (dentry[0] == 0) {
+		// dentry = Directory entry
+		for (const u8 *dentry = &(cluster_data.get())[0]; dentry < &(cluster_data.get())[512 * fatfs.sectors_per_cluster]; dentry += 32)
+		{
+			if (dentry[0] == 0)
+			{
 				// No more files in this directory.
 				break;
-			} else if (dentry[0] == 0xe5) {
+			} 
+			else if (dentry[0] == 0xe5)
+			{
 				// Entry is unused -- ignore.
 				continue;
 			}
@@ -240,14 +244,17 @@ void fat_node::load()
 			// Filename is max length 11 for FAT12. If filename is longer, keep searching for the rest of it.
 			// This is the permissions. 0x0f = 0x01 | 0x02 | 0x04 | 0x08 = LFN permission.
 			// https://wiki.osdev.org/FAT#Standard_8.3_format
-			if (dentry[11] == 0x0f) {
+			if (dentry[11] == 0x0f)
+			{
 				has_long_filename = true;
 
 				string lfn_chunk;
 
 				bool stop = false;
-				for (int i = 1; i < 11; i += 2) {
-					if (dentry[i] == 0) {
+				for (int i = 1; i < 11; i += 2)
+				{
+					if (dentry[i] == 0)
+					{
 						stop = true;
 						break;
 					}
@@ -255,9 +262,12 @@ void fat_node::load()
 					lfn_chunk += dentry[i];
 				}
 
-				if (!stop) {
-					for (int i = 14; i < 26; i += 2) {
-						if (dentry[i] == 0) {
+				if (!stop)
+				{
+					for (int i = 14; i < 26; i += 2)
+					{
+						if (dentry[i] == 0)
+						{
 							stop = true;
 							break;
 						}
@@ -265,9 +275,12 @@ void fat_node::load()
 					}
 				}
 
-				if (!stop) {
-					for (int i = 28; i < 32; i += 2) {
-						if (dentry[i] == 0) {
+				if (!stop)
+				{
+					for (int i = 28; i < 32; i += 2)
+					{
+						if (dentry[i] == 0)
+						{
 							stop = true;
 							break;
 						}
@@ -299,11 +312,14 @@ void fat_node::load()
 			}
 
 			string filename;
-			if (has_long_filename) {
+			if (has_long_filename)
+			{
 				filename = long_filename;
 				has_long_filename = false;
 				long_filename = string();
-			} else {
+			}
+			else
+			{
 				filename = string(short_filename);
 			}
 
@@ -326,7 +342,7 @@ void fat_node::load()
 
 void fat_file::read_cluster_list(u64 first_cluster, u64 file_size)
 {
-	// 512 is the size of a sector in bytes?
+	// 512 is the size of a sector in bytes.
 	u64 cluster_size = (512 * fs_.sectors_per_cluster);
 	// Why -1 to cluster size to get end position inclusive of the end of the file, otherwise number of clusters would be 1 greater. Integer division as well.
 	nr_clusters_ = (file_size + (cluster_size - 1)) / cluster_size;

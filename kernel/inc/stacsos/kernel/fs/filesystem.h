@@ -49,6 +49,8 @@ protected:
 // others are mounted to this one
 // rootfs_node just uses the implementations from fs_node a lot of the time,
 // like in the case of lookup() for example.
+// In the case of resolve_child(), it just returns nullptr, as is the default
+// implementation in fs_node.
 class rootfs_node : public fs_node
 {
 public:
