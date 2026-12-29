@@ -139,13 +139,15 @@ void fat_filesystem::init()
 
 // Returns a shared pointer to the underlying buffer (equivalent would be Rc<_>, but probably
 // without an inner RefCell<_>).
-shared_ptr<u8> fat_filesystem::read_cluster_from_sector(u64 sector)
+shared_ptr<u8> fat_filesystem::read_cluster_from_sector(u64 sector_number)
 {
 	// Allocate a buffer on the heap.
+	// 512 is the sector size.
 	shared_ptr<u8> buffer = shared_ptr<u8>(new u8[512 * sectors_per_cluster]);
 
 	// buffer.get() returns the pointer to the buffer's underlying memory.
-	bdev_.read_blocks_sync(buffer.get(), sector, sectors_per_cluster);
+	// read_blocks_sync(&mut buffer, starting_sector, number_of_sectors_to_read)
+	bdev_.read_blocks_sync(buffer.get(), sector_number, sectors_per_cluster);
 	return buffer;
 }
 
@@ -156,8 +158,19 @@ u64 fat_filesystem::next_cluster(u64 this_cluster)
 	u32 fat_sector = first_fat_sector + (fat_offset / 512);
 	u32 entry_offset = fat_offset % 512;
 
+	// read_cluster_from_sector() returns a shared_ptr<u8>
 	auto fat_table = read_cluster_from_sector(fat_sector);
-	u16 value = *(u16 *)&fat_table.get()[entry_offset];
+	// Converts u8* to u16*, because FAT16 uses 16-bit entry sizes.
+	// Does entry_offset indexing happen before or after the dereference?
+	// It is likely that:
+	// 1) We start with a u8* to the buffer where the FAT in the filesystem is.
+	// 2) We know this is FAT16, so we convert the u8* to u16* because all entries will be
+	//    16 bits in length.
+	// 3) We treat the FAT as an array of u16 (hence why it is cast as a u16*) and index into
+	//    entry_offset to get the entry we are looking for.
+	// 4) Do we dereference the contents at this address? Or are we getting the address of the
+	//    position in the FAT at index entry_offset and dereferencing this address to get the value?
+	u16 value = *(u16*)&fat_table.get()[entry_offset];
 
 	return value;
 }
@@ -179,6 +192,8 @@ fs_node* fat_node::resolve_child(const string & name)
 {
 	load();
 
+	// Linear search through the child nodes for a name match.
+	// O(n) time complexity.
 	for (auto child : children_)
 	{
 		if (child->name() == name)
@@ -220,6 +235,8 @@ void fat_node::load()
 			}
 
 			// Filename is max length 11 for FAT12. If filename is longer, keep searching for the rest of it.
+			// This is the permissions. 0x0f = 0x01 | 0x02 | 0x04 | 0x08 = LFN permission.
+			// https://wiki.osdev.org/FAT#Standard_8.3_format
 			if (dentry[11] == 0x0f) {
 				has_long_filename = true;
 
@@ -259,7 +276,7 @@ void fat_node::load()
 				continue;
 			}
 
-			// Short filenames are only 11 characters long, so the 12th byte would be null.
+			// Byte 13 (i.e., the one at index 12) is reserved.
 			char short_filename[12] = { 0 };
 			memops::memcpy(short_filename, dentry, 11);
 			for (int i = 0; i < 11; i++)

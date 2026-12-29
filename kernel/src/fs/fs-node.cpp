@@ -15,17 +15,20 @@ fs_node* fs_node::lookup(const char* path)
 {
 	// dprintf("fs: lookup: %s\n", path);
 
-	// Paths from nodes MUST be relative.
+	// Paths from nodes MUST be relative to that node.
 	// i.e., you cannot request the root directory from within another node.
+	// Consecutive slashes are not allowed.
 	if (path[0] == '/') {
 		return nullptr;
 	}
 
-	// Check if the user has requested the node for the root directory.
+	// If we have reached the end of the path return the root node of the filesystem 
+	// mounted to this node if one exists. If not, return a handle to the current node.
 	if (path[0] == '\0') {
 		return mounted_fs_ ? &mounted_fs_->root() : this;
 	}
 
+	// If we reach this point, we are not yet at the end of the lookup path.
 	// If there is a mount on this node, meaning it's a directory, then look through the directory.
 	if (mounted_fs_)
 	{
@@ -44,15 +47,17 @@ fs_node* fs_node::lookup(const char* path)
 		}
 		child_name[index] = 0;
 
-		auto *child = resolve_child(child_name);
-		if (child) {
-			if (*path == '\0') {
-				return child;
-			}
+		auto* child = resolve_child(child_name);
+		if (child)
+		{
+			if (*path == '\0') { return child; }
 
 			// TODO: see if we need to skip the slash
 			return child->lookup(++path);
-		} else {
+		}
+		// This waas not the node we were looking for.
+		else
+		{
 			return nullptr;
 		}
 	}

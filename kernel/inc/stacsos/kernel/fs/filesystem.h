@@ -47,6 +47,8 @@ protected:
 
 // comes from the first filesystem, which is empty initially
 // others are mounted to this one
+// rootfs_node just uses the implementations from fs_node a lot of the time,
+// like in the case of lookup() for example.
 class rootfs_node : public fs_node
 {
 public:

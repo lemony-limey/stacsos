@@ -48,6 +48,7 @@ public:
 	virtual fs_node* mkdir(const char* name) = 0;
 
 protected:
+	// Gets a handle to a child of the current node with a matching name
 	virtual fs_node* resolve_child(const string & name) { return nullptr; }
 
 private:
